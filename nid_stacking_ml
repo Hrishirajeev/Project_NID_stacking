@@ -1,0 +1,402 @@
+# Install necessary libraries if not already installed (run only once)
+!pip install tensorflow
+!pip install scikit-learn
+
+# Import necessary libraries
+import pandas as pd
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+import numpy as np
+from keras.models import Sequential
+from keras.layers import Dense, SimpleRNN, LSTM, GRU, Dropout
+from keras.optimizers import Adam
+
+
+from google.colab import files
+
+# Upload both datasets
+uploaded = files.upload()
+
+# Display the uploaded files
+uploaded
+
+Saving KDDTest+.txt to KDDTest+.txt
+Saving KDDTrain+.txt to KDDTrain+.txt
+
+import pandas as pd
+
+# Load the datasets into pandas DataFrames
+train_df = pd.read_csv('/content/KDDTrain+.txt')  # Replace with the actual filename if different
+test_df = pd.read_csv('/content/KDDTest+.txt')  # Replace with the actual filename if different
+
+# Display the first few rows of both datasets to check their structure
+print("Training Data:")
+print(train_df.head())
+
+print("Testing Data:")
+print(test_df.head())
+
+# Print the column names of both train and test datasets
+print("Train Dataset Columns:", train_df.columns)
+print("Test Dataset Columns:", test_df.columns)
+
+# Updated categorical columns based on the correct names in the dataset
+categorical_columns = ['correct_column_1', 'correct_column_2', 'correct_column_3']
+
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+
+# Step 1: Load the Datasets
+train_df = pd.read_csv('/content/KDDTrain+.txt')  # Replace with your actual path
+test_df = pd.read_csv('/content/KDDTest+.txt')    # Replace with your actual path
+
+# Step 2: Check Column Names
+print("Train Dataset Columns:", train_df.columns)
+print("Test Dataset Columns:", test_df.columns)
+
+# Step 3: Handle Missing Values (Drop NaN rows)
+train_df = train_df.dropna()
+test_df = test_df.dropna()
+
+# Step 4: One-Hot Encode Target Column ('normal' for training and 'neptune' for test dataset)
+train_df['normal'] = train_df['normal'].apply(lambda x: 1 if x == 'normal' else 0)  # Example: encoding normal vs attack
+test_df['neptune'] = test_df['neptune'].apply(lambda x: 1 if x == 'neptune' else 0)  # Similar encoding for test
+
+# Step 5: Identify Features and Separate Features from Target Variable
+X_train = train_df.drop(['normal'], axis=1)
+y_train = train_df['normal']
+
+X_test = test_df.drop(['neptune'], axis=1)
+y_test = test_df['neptune']
+
+# Step 6: Handle Categorical Columns
+# Let's apply One-Hot Encoding for categorical columns in both train and test datasets.
+categorical_columns_train = X_train.select_dtypes(include=['object']).columns.tolist()
+categorical_columns_test = X_test.select_dtypes(include=['object']).columns.tolist()
+
+print("Categorical Columns in Train Dataset:", categorical_columns_train)
+print("Categorical Columns in Test Dataset:", categorical_columns_test)
+
+# Apply one-hot encoding only on the categorical columns for both train and test datasets
+X_train = pd.get_dummies(X_train, columns=categorical_columns_train, drop_first=True)
+X_test = pd.get_dummies(X_test, columns=categorical_columns_test, drop_first=True)
+
+# Step 7: Ensure Consistent Columns in Both Datasets
+# In case of missing columns in the test set after one-hot encoding, we align both datasets
+X_train, X_test = X_train.align(X_test, join='left', axis=1, fill_value=0)
+
+# Step 8: Scale Features
+scaler = StandardScaler()
+
+# Scale training and test data
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Step 9: Reshape Data for LSTM or RNN Input
+X_train_reshaped = X_train_scaled.reshape(X_train_scaled.shape[0], X_train_scaled.shape[1], 1)
+X_test_reshaped = X_test_scaled.reshape(X_test_scaled.shape[0], X_test_scaled.shape[1], 1)
+
+# Verify the shape of reshaped data
+print("Train data reshaped:", X_train_reshaped.shape)
+print("Test data reshaped:", X_test_reshaped.shape)
+
+
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+
+# Step 1: Load the Datasets
+train_df = pd.read_csv('/content/KDDTrain+.txt', header=None)  # Replace with your actual path
+test_df = pd.read_csv('/content/KDDTest+.txt', header=None)    # Replace with your actual path
+
+# Step 2: Check the actual number of columns in the datasets
+print("Train Dataset Columns (before assigning names):", train_df.shape[1])
+print("Test Dataset Columns (before assigning names):", test_df.shape[1])
+
+# List of column names for the NSL-KDD dataset (42 columns + 1 extra column in the dataset)
+columns = [
+    'duration', 'protocol_type', 'service', 'flag', 'src_bytes', 'dst_bytes', 'land', 'wrong_fragment',
+    'urgent', 'hot', 'num_failed_logins', 'logged_in', 'num_compromised', 'root_shell', 'su_attempted',
+    'num_root', 'num_file_creations', 'num_shells', 'num_access_files', 'num_outbound_cmds',
+    'is_host_login', 'is_guest_login', 'count', 'srv_count', 'serror_rate', 'srv_serror_rate',
+    'rerror_rate', 'srv_rerror_rate', 'same_srv_rate', 'diff_srv_rate', 'srv_diff_host_rate',
+    'dst_host_count', 'dst_host_srv_count', 'dst_host_same_srv_rate', 'dst_host_diff_srv_rate',
+    'dst_host_same_src_port_rate', 'dst_host_srv_diff_host_rate', 'dst_host_serror_rate',
+    'dst_host_srv_serror_rate', 'dst_host_rerror_rate', 'dst_host_srv_rerror_rate', 'class'
+]
+
+# Check if the dataset contains an extra column (print the first few rows to inspect)
+print("Train dataset first few rows:")
+print(train_df.head())
+print("Test dataset first few rows:")
+print(test_df.head())
+
+# Remove the extra column if needed (e.g., index or unwanted column)
+# Let's drop the last column, assuming it's the extra column.
+train_df = train_df.iloc[:, :-1]
+test_df = test_df.iloc[:, :-1]
+
+# After removing the extra column, the dataset should have 42 columns
+print(f"Train Dataset Columns after fix: {train_df.shape[1]}")
+print(f"Test Dataset Columns after fix: {test_df.shape[1]}")
+
+# Assign column names to the datasets
+train_df.columns = columns
+test_df.columns = columns
+
+# Step 3: Handle Missing Values (Drop NaN rows)
+train_df = train_df.dropna()
+test_df = test_df.dropna()
+
+# Step 4: One-Hot Encode Target Column ('class' for training and test dataset)
+train_df['class'] = train_df['class'].apply(lambda x: 1 if x == 'normal' else 0)  # Encoding normal vs attack
+test_df['class'] = test_df['class'].apply(lambda x: 1 if x == 'normal' else 0)  # Similar encoding for test
+
+# Step 5: Identify Features and Separate Features from Target Variable
+X_train = train_df.drop(['class'], axis=1)
+y_train = train_df['class']
+
+X_test = test_df.drop(['class'], axis=1)
+y_test = test_df['class']
+
+# Step 6: Handle Categorical Columns
+# Let's apply One-Hot Encoding for categorical columns in both train and test datasets.
+categorical_columns_train = X_train.select_dtypes(include=['object']).columns.tolist()
+categorical_columns_test = X_test.select_dtypes(include=['object']).columns.tolist()
+
+print("Categorical Columns in Train Dataset:", categorical_columns_train)
+print("Categorical Columns in Test Dataset:", categorical_columns_test)
+
+# Apply one-hot encoding only on the categorical columns for both train and test datasets
+X_train = pd.get_dummies(X_train, columns=categorical_columns_train, drop_first=True)
+X_test = pd.get_dummies(X_test, columns=categorical_columns_test, drop_first=True)
+
+# Step 7: Ensure Consistent Columns in Both Datasets
+# In case of missing columns in the test set after one-hot encoding, we align both datasets
+X_train, X_test = X_train.align(X_test, join='left', axis=1, fill_value=0)
+
+# Step 8: Scale Features
+scaler = StandardScaler()
+
+# Scale training and test data
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Step 9: Reshape Data for LSTM or RNN Input
+X_train_reshaped = X_train_scaled.reshape(X_train_scaled.shape[0], X_train_scaled.shape[1], 1)
+X_test_reshaped = X_test_scaled.reshape(X_test_scaled.shape[0], X_test_scaled.shape[1], 1)
+
+# Verify the shape of reshaped data
+print("Train data reshaped:", X_train_reshaped.shape)
+print("Test data reshaped:", X_test_reshaped.shape)
+
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import SimpleRNN, LSTM, GRU, Dense, Dropout
+
+# Define RNN Model
+def create_rnn_model(input_shape):
+    model = Sequential()
+    model.add(SimpleRNN(64, input_shape=input_shape, return_sequences=False))
+    model.add(Dropout(0.2))
+    model.add(Dense(1, activation='sigmoid'))
+    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+    return model
+
+# Define LSTM Model
+def create_lstm_model(input_shape):
+    model = Sequential()
+    model.add(LSTM(64, input_shape=input_shape, return_sequences=False))
+    model.add(Dropout(0.2))
+    model.add(Dense(1, activation='sigmoid'))
+    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+    return model
+
+# Define GRU Model
+def create_gru_model(input_shape):
+    model = Sequential()
+    model.add(GRU(64, input_shape=input_shape, return_sequences=False))
+    model.add(Dropout(0.2))
+    model.add(Dense(1, activation='sigmoid'))
+    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+    return model
+
+# Initialize Models
+rnn_model = create_rnn_model(X_train_reshaped.shape[1:])
+lstm_model = create_lstm_model(X_train_reshaped.shape[1:])
+gru_model = create_gru_model(X_train_reshaped.shape[1:])
+
+# Train the Models
+rnn_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+lstm_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+gru_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+
+# Get Predictions from the Base Models
+rnn_preds = rnn_model.predict(X_test_reshaped)
+lstm_preds = lstm_model.predict(X_test_reshaped)
+gru_preds = gru_model.predict(X_test_reshaped)
+
+# Stack the Predictions for Meta-Learner Input
+meta_features = np.column_stack((rnn_preds, lstm_preds, gru_preds))
+
+# Print the shape of the stacked features
+print("Meta Features Shape:", meta_features.shape)
+
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# Define the Meta-Learner (Logistic Regression)
+meta_learner = LogisticRegression(random_state=42)
+
+# Train the Meta-Learner
+meta_learner.fit(meta_features, y_test)
+
+# Evaluate Meta-Learner
+meta_preds = meta_learner.predict(meta_features)
+meta_accuracy = accuracy_score(y_test, meta_preds)
+print(f"Meta-Learner Accuracy: {meta_accuracy}")
+
+# Evaluate the Ensemble Model (Stacked Model) Accuracy
+print(f"Stacked Ensemble Model Accuracy: {meta_accuracy}")
+
+# Evaluate RNN Model Accuracy
+rnn_loss, rnn_accuracy = rnn_model.evaluate(X_test_reshaped, y_test, verbose=0)
+print(f"RNN Model Accuracy: {rnn_accuracy * 100:.2f}%")
+
+# Evaluate LSTM Model Accuracy
+lstm_loss, lstm_accuracy = lstm_model.evaluate(X_test_reshaped, y_test, verbose=0)
+print(f"LSTM Model Accuracy: {lstm_accuracy * 100:.2f}%")
+
+# Evaluate GRU Model Accuracy
+gru_loss, gru_accuracy = gru_model.evaluate(X_test_reshaped, y_test, verbose=0)
+print(f"GRU Model Accuracy: {gru_accuracy * 100:.2f}%")
+
+# Get predictions from the base models
+rnn_preds = rnn_model.predict(X_test_reshaped)
+lstm_preds = lstm_model.predict(X_test_reshaped)
+gru_preds = gru_model.predict(X_test_reshaped)
+
+# Stack the predictions for the meta-learner input
+meta_features = np.column_stack((rnn_preds, lstm_preds, gru_preds))
+
+# Train the Meta-Learner (Logistic Regression)
+meta_learner.fit(meta_features, y_test)
+
+# Evaluate the Meta-Learner (ensemble model) Accuracy
+meta_preds = meta_learner.predict(meta_features)
+meta_accuracy = accuracy_score(y_test, meta_preds)
+print(f"Stacked Ensemble Model Accuracy: {meta_accuracy * 100:.2f}%")
+
+!pip install keras-tuner
+
+# Install Keras Tuner
+!pip install keras-tuner -q
+
+# TPU Setup
+import tensorflow as tf
+import keras_tuner as kt
+import numpy as np
+import random
+import os
+from keras.models import Sequential
+from keras.layers import SimpleRNN, LSTM, GRU, Dense, Dropout
+from keras.optimizers import Adam
+from keras.callbacks import EarlyStopping
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# Detect TPU
+try:
+    tpu = tf.distribute.cluster_resolver.TPUClusterResolver()
+    tf.config.experimental_connect_to_cluster(tpu)
+    tf.tpu.experimental.initialize_tpu_system(tpu)
+    strategy = tf.distribute.TPUStrategy(tpu)
+    print("✅ Using TPU")
+except:
+    strategy = tf.distribute.get_strategy()
+    print("✅ Using GPU/CPU")
+
+# Set seeds for reproducibility
+def set_seeds(seed=42):
+    np.random.seed(seed)
+    random.seed(seed)
+    tf.random.set_seed(seed)
+    os.environ['PYTHONHASHSEED'] = str(seed)
+
+set_seeds()
+
+# Build model function
+def build_model(hp, model_type='RNN', input_shape=None):
+    with strategy.scope():
+        model = Sequential()
+        units = hp.Int('units', min_value=64, max_value=128, step=32)
+        dropout_rate = hp.Choice('dropout_rate', [0.2, 0.3])
+
+        if model_type == 'RNN':
+            model.add(SimpleRNN(units, input_shape=input_shape))
+        elif model_type == 'LSTM':
+            model.add(LSTM(units, input_shape=input_shape))
+        elif model_type == 'GRU':
+            model.add(GRU(units, input_shape=input_shape))
+
+        model.add(Dropout(dropout_rate))
+        model.add(Dense(1, activation='sigmoid'))
+
+        learning_rate = hp.Choice('learning_rate', [1e-4, 5e-4])
+        model.compile(optimizer=Adam(learning_rate), loss='binary_crossentropy', metrics=['accuracy'])
+
+        return model
+
+# Tuning function
+def tune_model(model_type, X_train, y_train, X_val, y_val, input_shape):
+    tuner = kt.RandomSearch(
+        lambda hp: build_model(hp, model_type=model_type, input_shape=input_shape),
+        objective='val_accuracy',
+        max_trials=10,
+        directory='fast_tuner',
+        project_name=model_type
+    )
+
+    early_stop = EarlyStopping(monitor='val_loss', patience=2, restore_best_weights=True)
+
+    tuner.search(X_train, y_train, epochs=5, validation_data=(X_val, y_val), callbacks=[early_stop])
+    best_hp = tuner.get_best_hyperparameters()[0]
+
+    print(f"\n📌 Best Hyperparameters for {model_type}:")
+    print(best_hp.values)
+
+    best_model = tuner.hypermodel.build(best_hp)
+    return best_model, best_hp
+
+# Replace with your actual data variables
+# X_train_reshaped, X_test_reshaped, y_train, y_test = ...
+
+input_shape = X_train_reshaped.shape[1:]
+
+# Tune and train models
+rnn_model, _ = tune_model('RNN', X_train_reshaped, y_train, X_test_reshaped, y_test, input_shape)
+lstm_model, _ = tune_model('LSTM', X_train_reshaped, y_train, X_test_reshaped, y_test, input_shape)
+gru_model, _ = tune_model('GRU', X_train_reshaped, y_train, X_test_reshaped, y_test, input_shape)
+
+# Retrain with more epochs (optional)
+rnn_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+lstm_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+gru_model.fit(X_train_reshaped, y_train, epochs=10, batch_size=64, validation_data=(X_test_reshaped, y_test))
+
+# Evaluate
+print(f"RNN Accuracy: {rnn_model.evaluate(X_test_reshaped, y_test, verbose=0)[1] * 100:.2f}%")
+print(f"LSTM Accuracy: {lstm_model.evaluate(X_test_reshaped, y_test, verbose=0)[1] * 100:.2f}%")
+print(f"GRU Accuracy: {gru_model.evaluate(X_test_reshaped, y_test, verbose=0)[1] * 100:.2f}%")
+
+# Stacked Ensemble
+rnn_preds = rnn_model.predict(X_test_reshaped)
+lstm_preds = lstm_model.predict(X_test_reshaped)
+gru_preds = gru_model.predict(X_test_reshaped)
+
+meta_features = np.column_stack((rnn_preds, lstm_preds, gru_preds))
+meta_learner = LogisticRegression()
+meta_learner.fit(meta_features, y_test)
+
+meta_preds = meta_learner.predict(meta_features)
+meta_accuracy = accuracy_score(y_test, meta_preds)
+print(f"📈 Ensemble Accuracy: {meta_accuracy * 100:.2f}%")
